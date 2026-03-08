@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { MainTabNavigator } from './MainTabNavigator';
-import { AuthPlaceholderScreen } from '../screens/AuthPlaceholderScreen';
+import { AuthNavigator } from './AuthNavigator';
 import { useCurrentUser } from '../state/AuthContext';
 import { View, ActivityIndicator } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
@@ -36,11 +36,7 @@ export const RootNavigator: React.FC = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user ? (
-          <Stack.Screen name="Main" component={MainTabNavigator} />
-        ) : (
-          <Stack.Screen name="Auth" component={AuthPlaceholderScreen} />
-        )}
+        {user ? <Stack.Screen name="Main" component={MainTabNavigator} /> : <Stack.Screen name="Auth" component={AuthNavigator} />}
       </Stack.Navigator>
     </NavigationContainer>
   );
