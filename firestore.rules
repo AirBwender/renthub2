@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // User documents
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Landlord-scoped collections using prefix landlord_{landlordId}_*
+    match /{collectionId}/{docId} {
+      allow read, write: if isLandlordScoped(collectionId) && landlordMatches(collectionId);
+    }
+
+    function isLandlordScoped(collectionId) {
+      // landlord_{landlordId}_properties / tenants / payments / messages
+      return collectionId.startsWith("landlord_");
+    }
+
+    function landlordMatches(collectionId) {
+      // Expect pattern landlord_{landlordId}_{suffix}
+      let landlordId = collectionId.split("_")[1];
+      return request.auth != null && request.auth.uid == landlordId;
+    }
+  }
+}
+
