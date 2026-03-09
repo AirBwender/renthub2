@@ -2,9 +2,9 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationProp } from '@react-navigation/native';
 import { DashboardScreen } from '../screens/DashboardScreen';
-import { PropertiesScreen } from '../screens/PropertiesScreen';
-import { MessagesScreen } from '../screens/MessagesScreen';
-import { PaymentsScreen } from '../screens/PaymentsScreen';
+import { PropertiesStackNavigator } from './PropertiesStack';
+import { MessagesStackNavigator } from './MessagesStack';
+import { PaymentsStackNavigator } from './PaymentsStack';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { useTheme } from '../theme/ThemeProvider';
 import { useCurrentUser } from '../state/AuthContext';
@@ -52,9 +52,9 @@ export const MainTabNavigator: React.FC = () => {
           title: `${roleLabel} Dashboard`,
         }}
       />
-      <Tab.Screen name="Properties" component={PropertiesScreen} />
-      <Tab.Screen name="Messages" component={MessagesScreen} />
-      <Tab.Screen name="Payments" component={PaymentsScreen} />
+      <Tab.Screen name="Properties" component={PropertiesStackNavigator} />
+      <Tab.Screen name="Messages" component={MessagesStackNavigator} />
+      <Tab.Screen name="Payments" component={PaymentsStackNavigator} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );

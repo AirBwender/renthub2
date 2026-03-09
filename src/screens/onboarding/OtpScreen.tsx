@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, TextStyle } from 'react-native';
+import React, { useState, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+  TextInput,
+} from 'react-native';
 import { RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import OTPInputView from '@twotalltotems/react-native-otp-input';
 import { useTheme } from '../../theme/ThemeProvider';
 import type { OnboardingStackParamList } from '../../navigation/AuthNavigator';
 import { AuthService } from '../../services/AuthService';
@@ -15,14 +21,17 @@ interface Props {
   route: OtpRouteProp;
 }
 
+const OTP_LENGTH = 6;
+
 export const OtpScreen: React.FC<Props> = ({ navigation, route }) => {
   const theme = useTheme();
   const { phone } = route.params;
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const inputRef = useRef<TextInput>(null);
 
   const handleVerify = async () => {
-    if (code.length !== 6) {
+    if (code.length !== OTP_LENGTH) {
       Alert.alert('Invalid code', 'Please enter the 6-digit code.');
       return;
     }
@@ -69,21 +78,23 @@ export const OtpScreen: React.FC<Props> = ({ navigation, route }) => {
         We&apos;ve sent a 6-digit code to {phone}.
       </Text>
 
-      <OTPInputView
-        style={styles.otpContainer}
-        pinCount={6}
-        code={code}
-        onCodeChanged={setCode}
-        codeInputFieldStyle={
+      <TextInput
+        ref={inputRef}
+        style={[
+          styles.otpInput,
           {
-            ...styles.otpInput,
-            borderColor: theme.colors.border,
+            borderColor: theme.colors.primary,
             color: theme.colors.text,
-          } as TextStyle
-        }
-        codeInputHighlightStyle={{ borderColor: theme.colors.primary }}
-        autoFocusOnLoad
-        selectionColor={theme.colors.primary}
+          },
+        ]}
+        value={code}
+        onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, OTP_LENGTH))}
+        placeholder="000000"
+        placeholderTextColor={theme.colors.mutedText}
+        keyboardType="number-pad"
+        maxLength={OTP_LENGTH}
+        autoFocus
+        selectTextOnFocus
       />
 
       <TouchableOpacity
@@ -131,16 +142,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 32,
   },
-  otpContainer: {
-    height: 60,
-    marginBottom: 32,
-  },
   otpInput: {
-    width: 40,
-    height: 48,
-    borderWidth: 1,
-    borderRadius: 8,
-    fontSize: 20,
+    width: '100%',
+    height: 52,
+    borderWidth: 2,
+    borderRadius: 12,
+    fontSize: 24,
+    fontWeight: '600',
+    textAlign: 'center',
+    letterSpacing: 8,
+    marginBottom: 32,
+    paddingHorizontal: 16,
   },
   button: {
     paddingVertical: 16,

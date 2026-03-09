@@ -6,6 +6,19 @@ export interface User {
   phone: string;
   email: string;
   role: UserRole;
+  /** Set when role is tenant: links to Tenant id for "My Rental" */
+  tenantId?: string;
+  /** Set when role is tenant: links to Property id */
+  propertyId?: string;
+  /** Set when role is tenant: landlord who owns the property (for data access) */
+  landlordId?: string;
+}
+
+export interface LandlordManagerLink {
+  id: string;
+  landlordId: string;
+  managerId?: string;
+  managerEmail: string;
 }
 
 export interface Property {
@@ -32,10 +45,13 @@ export interface Payment {
   tenantId: string;
   month: string;
   amount: number;
+  dueDate?: Date;
   datePaid?: Date;
   transactionId?: string;
   status: PaymentStatus;
   confirmedBy?: string;
+  /** Receipt image URL when tenant uploads for manual confirmation */
+  receiptUrl?: string;
 }
 
 export interface Message {

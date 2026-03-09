@@ -6,6 +6,15 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Landlord–manager links: landlord can write their links; manager can read links where they are the manager
+    match /landlord_manager_links/{linkId} {
+      allow read: if request.auth != null
+        && (resource.data.landlordId == request.auth.uid || resource.data.managerId == request.auth.uid || resource.data.managerEmail != null);
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.landlordId;
+      allow update: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.landlordId;
+    }
+
     // Landlord-scoped collections using prefix landlord_{landlordId}_*
     match /{collectionId}/{docId} {
       allow read, write: if isLandlordScoped(collectionId) && landlordMatches(collectionId);
