@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../theme/ThemeProvider';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import type { Property } from '../../types/models';
 import { v4 as uuidv4 } from 'uuid';
+import { PropertiesStore } from '../../state/PropertiesStore';
 
 type Props = {
   landlordId: string;
@@ -17,6 +19,22 @@ export const AddPropertyScreen: React.FC<Props> = ({ landlordId, onSaved, onCanc
   const [rentAmount, setRentAmount] = useState('');
   const [dueDay, setDueDay] = useState('1');
   const [saving, setSaving] = useState(false);
+  const [imageUri, setImageUri] = useState<string | null>(null);
+
+  const pickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please allow photo access to choose an image.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.8,
+    });
+    if (result.canceled) return;
+    setImageUri(result.assets[0]?.uri || null);
+  };
 
   const handleSave = async () => {
     const amount = parseFloat(rentAmount);
@@ -31,23 +49,36 @@ export const AddPropertyScreen: React.FC<Props> = ({ landlordId, onSaved, onCanc
     }
 
     setSaving(true);
-    try {
-      const now = new Date();
-      const dueDate = new Date(now.getFullYear(), now.getMonth(), day);
-      const property: Property = {
-        id: uuidv4(),
-        landlordId,
-        address: address.trim(),
-        rentAmount: amount,
-        dueDate,
-      };
-      await FirestoreService.createProperty(property);
-      onSaved();
-    } catch {
-      Alert.alert('Error', 'Could not add property. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+
+    const now = new Date();
+    const dueDate = new Date(now.getFullYear(), now.getMonth(), day);
+    const propertyId = uuidv4();
+    const property: Property = {
+      id: propertyId,
+      landlordId,
+      address: address.trim(),
+      rentAmount: amount,
+      dueDate,
+      // Placeholder/dev: store local image URI; can be upgraded to upload URL later
+      imageUrl: imageUri || undefined,
+    };
+
+    // Optimistic UI: show immediately, save in background
+    PropertiesStore.addOptimistic(landlordId, property);
+    onSaved();
+
+    void (async () => {
+      try {
+        await getApi().createProperty(property);
+        PropertiesStore.markSynced(landlordId, propertyId);
+      } catch (e: any) {
+        PropertiesStore.remove(landlordId, propertyId);
+        PropertiesStore.setError(
+          landlordId,
+          e?.message || 'Could not add property. Please try again.'
+        );
+      }
+    })();
   };
 
   return (
@@ -78,6 +109,21 @@ export const AddPropertyScreen: React.FC<Props> = ({ landlordId, onSaved, onCanc
         value={dueDay}
         onChangeText={setDueDay}
       />
+
+      <Text style={[styles.label, { color: theme.colors.text }]}>Property image</Text>
+      <TouchableOpacity
+        style={[styles.imagePicker, { borderColor: theme.colors.border }]}
+        onPress={pickImage}
+        disabled={saving}
+        activeOpacity={0.8}
+      >
+        {imageUri ? (
+          <Image source={{ uri: imageUri }} style={styles.imagePreview} />
+        ) : (
+          <Text style={{ color: theme.colors.mutedText }}>Tap to choose (optional)</Text>
+        )}
+      </TouchableOpacity>
+
       <View style={styles.row}>
         <TouchableOpacity style={[styles.button, styles.cancel, { borderColor: theme.colors.border }]} onPress={onCancel}>
           <Text style={[styles.cancelText, { color: theme.colors.text }]}>Cancel</Text>
@@ -87,7 +133,7 @@ export const AddPropertyScreen: React.FC<Props> = ({ landlordId, onSaved, onCanc
           onPress={handleSave}
           disabled={saving}
         >
-          <Text style={styles.primaryText}>{saving ? 'Saving...' : 'Add Property'}</Text>
+          <Text style={styles.primaryText}>{saving ? 'Adding…' : 'Add Property'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -104,6 +150,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
   },
+  imagePicker: {
+    borderWidth: 1,
+    borderRadius: 12,
+    height: 92,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  imagePreview: { width: '100%', height: '100%' },
   row: { flexDirection: 'row', marginTop: 32, gap: 12 },
   button: {
     flex: 1,

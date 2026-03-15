@@ -1,4 +1,4 @@
-import { FirestoreService } from './FirestoreService';
+import { getApi } from '../api/instance';
 import type { Message } from '../types/models';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -16,20 +16,21 @@ export function buildThreadId(propertyId: string, fromId: string, toId: string):
 
 export const MessagingService = {
   async getThreadsForLandlord(landlordId: string): Promise<ThreadSummary[]> {
-    const messages = await FirestoreService.getAllMessagesForLandlord(landlordId);
+    const messages = await getApi().getAllMessagesForLandlord(landlordId);
     return groupMessagesIntoThreads(messages, null);
   },
 
   async getThreadsForTenant(landlordId: string, tenantId: string): Promise<ThreadSummary[]> {
-    const messages = await FirestoreService.getAllMessagesForLandlord(landlordId);
+    const messages = await getApi().getAllMessagesForLandlord(landlordId);
     const filtered = messages.filter((m) => m.fromId === tenantId || m.toId === tenantId);
     return groupMessagesIntoThreads(filtered, tenantId);
   },
 
   async getThreadsForManager(landlordIds: string[], managerId: string): Promise<ThreadSummary[]> {
+    const api = getApi();
     const all: ThreadSummary[] = [];
     for (const lid of landlordIds) {
-      const messages = await FirestoreService.getAllMessagesForLandlord(lid);
+      const messages = await api.getAllMessagesForLandlord(lid);
       const filtered = messages.filter((m) => m.fromId === managerId || m.toId === managerId);
       const threads = groupMessagesIntoThreads(filtered, managerId);
       threads.forEach((t) => {
@@ -57,7 +58,7 @@ export const MessagingService = {
       timestamp: new Date(),
       threadId,
     };
-    await FirestoreService.sendMessage(landlordId, message);
+    await getApi().sendMessage(landlordId, message);
   },
 };
 

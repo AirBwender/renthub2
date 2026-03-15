@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,21 +8,24 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeProvider';
 import { useCurrentUser } from '../state/AuthContext';
 import { useManagerLandlord } from '../state/ManagerLandlordContext';
-import { FirestoreService } from '../services/FirestoreService';
+import { getApi } from '../api/instance';
 import { ReminderBanner } from '../components/ReminderBanner';
 import type { Payment, Property } from '../types/models';
 
 export const DashboardScreen: React.FC = () => {
   const theme = useTheme();
+  const navigation = useNavigation<any>();
   const { user } = useCurrentUser();
   const { landlordIds, selectedLandlordId, setSelectedLandlordId, refresh: refreshManager } = useManagerLandlord();
   const [properties, setProperties] = useState<Property[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [dashboardMode, setDashboardMode] = useState<'primary' | 'tenant'>('primary');
 
   const landlordId = user?.role === 'landlord' ? user.id : user?.role === 'manager' ? selectedLandlordId : null;
 
@@ -35,9 +38,10 @@ export const DashboardScreen: React.FC = () => {
       return;
     }
     try {
+      const api = getApi();
       const [props, pays] = await Promise.all([
-        FirestoreService.getPropertiesForLandlord(landlordId),
-        FirestoreService.getPaymentsForLandlord(landlordId),
+        api.getPropertiesForLandlord(landlordId),
+        api.getPaymentsForLandlord(landlordId),
       ]);
       setProperties(props);
       setPayments(pays);
@@ -69,7 +73,7 @@ export const DashboardScreen: React.FC = () => {
   const [reminderDismissed, setReminderDismissed] = useState(false);
   useEffect(() => {
     if (user?.role !== 'tenant' || !user?.landlordId || !user?.tenantId) return;
-    FirestoreService.getPaymentsForTenant(user.landlordId, user.tenantId).then(setTenantPayments);
+    getApi().getPaymentsForTenant(user.landlordId, user.tenantId).then(setTenantPayments);
   }, [user?.role, user?.landlordId, user?.tenantId]);
 
   const nextDueTenant = tenantPayments
@@ -81,8 +85,28 @@ export const DashboardScreen: React.FC = () => {
     ? Math.ceil((new Date(nextDueTenant.dueDate).setHours(0, 0, 0, 0) - now.getTime()) / (24 * 60 * 60 * 1000))
     : null;
 
-  if (user?.role === 'tenant') {
-    return (
+  const hasMyRentalLink = !!user?.tenantId && !!user?.propertyId && !!user?.landlordId;
+
+  const canSwitchToTenantView = (user?.role === 'landlord' || user?.role === 'manager') && hasMyRentalLink;
+
+  useLayoutEffect(() => {
+    if (!canSwitchToTenantView) return;
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => setDashboardMode((m) => (m === 'tenant' ? 'primary' : 'tenant'))}
+          style={{ paddingHorizontal: 14, paddingVertical: 8 }}
+        >
+          <Text style={{ color: theme.colors.primary, fontWeight: '700' }}>
+            {dashboardMode === 'tenant' ? '👔 Owner' : '🏡 Tenant'}
+          </Text>
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, canSwitchToTenantView, dashboardMode, theme.colors.primary]);
+
+  const renderTenantDashboard = useMemo(
+    () => (
       <ScrollView
         style={[styles.container, { backgroundColor: theme.colors.background }]}
         contentContainerStyle={styles.scrollContent}
@@ -91,7 +115,7 @@ export const DashboardScreen: React.FC = () => {
         }
       >
         <Text style={[styles.welcome, { color: theme.colors.text }]}>
-          Welcome, {user.fullName || user.phone}
+          Welcome, {user?.fullName || user?.phone}
         </Text>
         {nextDueTenant && !reminderDismissed && dueDays !== null && (nextDueTenant.status === 'overdue' || dueDays <= 3) && (
           <ReminderBanner
@@ -109,25 +133,35 @@ export const DashboardScreen: React.FC = () => {
           />
         )}
         <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>My Rental</Text>
+          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>🏡 My Rental</Text>
           <Text style={[styles.cardBody, { color: theme.colors.mutedText }]}>
             View your rental details and agreement in the Properties tab.
           </Text>
         </View>
         <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>Payments</Text>
+          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>💳 Payments</Text>
           <Text style={[styles.cardBody, { color: theme.colors.mutedText }]}>
             Next due and payment history are in the Payments tab.
           </Text>
         </View>
         <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>Messages</Text>
+          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>💬 Messages</Text>
           <Text style={[styles.cardBody, { color: theme.colors.mutedText }]}>
             Chat with your landlord or manager in the Messages tab.
           </Text>
         </View>
       </ScrollView>
-    );
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [theme, refreshing, onRefresh, user?.fullName, user?.phone, nextDueTenant?.id, reminderDismissed, dueDays]
+  );
+
+  if (user?.role === 'tenant') {
+    return renderTenantDashboard;
+  }
+
+  if (dashboardMode === 'tenant' && canSwitchToTenantView) {
+    return renderTenantDashboard;
   }
 
   if (loading && landlordId) {
@@ -181,15 +215,31 @@ export const DashboardScreen: React.FC = () => {
       )}
 
       <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-        <Text style={[styles.cardTitle, { color: theme.colors.text }]}>My Properties</Text>
+        <Text style={[styles.cardTitle, { color: theme.colors.text }]}>🏠 My Properties</Text>
         <Text style={[styles.cardStat, { color: theme.colors.primary }]}>{properties.length}</Text>
         <Text style={[styles.cardBody, { color: theme.colors.mutedText }]}>
           View and manage in the Properties tab.
         </Text>
       </View>
 
+      {hasMyRentalLink && (
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() =>
+            navigation.navigate('Properties', { screen: 'TenantRental' })
+          }
+        >
+          <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+            <Text style={[styles.cardTitle, { color: theme.colors.text }]}>🏡 My Rental</Text>
+            <Text style={[styles.cardBody, { color: theme.colors.mutedText }]}>
+              You’re also linked as a tenant. Tap to view your rental details.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      )}
+
       <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-        <Text style={[styles.cardTitle, { color: theme.colors.text }]}>Upcoming payments</Text>
+        <Text style={[styles.cardTitle, { color: theme.colors.text }]}>💳 Upcoming payments</Text>
         {upcomingPayments.length === 0 ? (
           <Text style={[styles.cardBody, { color: theme.colors.mutedText }]}>No pending payments.</Text>
         ) : (
@@ -208,13 +258,6 @@ export const DashboardScreen: React.FC = () => {
             </View>
           ))
         )}
-      </View>
-
-      <View style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-        <Text style={[styles.cardTitle, { color: theme.colors.text }]}>Messages</Text>
-        <Text style={[styles.cardBody, { color: theme.colors.mutedText }]}>
-          Open the Messages tab to chat with tenants and landlords.
-        </Text>
       </View>
     </ScrollView>
   );

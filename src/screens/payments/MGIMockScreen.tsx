@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { appStyles } from '../../components/AppStyles';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import { v4 as uuidv4 } from 'uuid';
 import type { Payment } from '../../types/models';
 
@@ -21,7 +21,7 @@ export const MGIMockScreen: React.FC<Props> = ({ item, onSuccess }) => {
     const t = setTimeout(async () => {
       setStep('success');
       try {
-        await FirestoreService.updatePayment(item.landlordId, item.payment.id, {
+        await getApi().updatePayment(item.landlordId, item.payment.id, {
           status: 'paid',
           datePaid: new Date(),
           transactionId: `mgi_${uuidv4().slice(0, 12)}`,

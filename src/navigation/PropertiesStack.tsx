@@ -14,6 +14,7 @@ import type { Property, Tenant } from '../types/models';
 
 export type PropertiesStackParamList = {
   PropertyList: undefined;
+  TenantRental: undefined;
   AddProperty: undefined;
   PropertyDetail: { property: Property };
   AddTenant: { property: Property };
@@ -39,7 +40,7 @@ export const PropertiesStackNavigator: React.FC = () => {
   if (isTenant) {
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="PropertyList" component={TenantRentalScreen} />
+        <Stack.Screen name="TenantRental" component={TenantRentalScreen} />
       </Stack.Navigator>
     );
   }
@@ -73,6 +74,7 @@ export const PropertiesStackNavigator: React.FC = () => {
           />
         )}
       </Stack.Screen>
+      <Stack.Screen name="TenantRental" component={TenantRentalScreen} />
       <Stack.Screen name="AddProperty">
         {({ navigation }) => (
           <AddPropertyScreen

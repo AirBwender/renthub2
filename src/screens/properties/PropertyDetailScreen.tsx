@@ -9,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import type { Property, Tenant } from '../../types/models';
 
 type Props = {
@@ -38,7 +38,7 @@ export const PropertyDetailScreen: React.FC<Props> = ({
 
   const load = useCallback(async () => {
     try {
-      const list = await FirestoreService.getTenantsForProperty(landlordId, property.id);
+      const list = await getApi().getTenantsForProperty(landlordId, property.id);
       setTenants(list);
     } catch {
       setTenants([]);

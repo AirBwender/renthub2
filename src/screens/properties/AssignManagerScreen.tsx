@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import { v4 as uuidv4 } from 'uuid';
 
 type Props = {
@@ -23,7 +23,7 @@ export const AssignManagerScreen: React.FC<Props> = ({ landlordId, onDone }) => 
 
     setSaving(true);
     try {
-      await FirestoreService.addManagerLink({
+      await getApi().addManagerLink({
         id: uuidv4(),
         landlordId,
         managerEmail: trimmed,

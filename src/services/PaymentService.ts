@@ -1,4 +1,4 @@
-import { FirestoreService } from './FirestoreService';
+import { getApi } from '../api/instance';
 import type { Payment } from '../types/models';
 import type { User } from '../types/models';
 
@@ -6,18 +6,19 @@ const GRACE_DAYS = 3;
 
 export const PaymentService = {
   async getPaymentsForUser(user: User, managerLandlordIds: string[]): Promise<{ payment: Payment; landlordId: string }[]> {
+    const api = getApi();
     if (user.role === 'tenant' && user.landlordId && user.tenantId) {
-      const list = await FirestoreService.getPaymentsForTenant(user.landlordId, user.tenantId);
+      const list = await api.getPaymentsForTenant(user.landlordId, user.tenantId);
       return list.map((payment) => ({ payment, landlordId: user.landlordId! }));
     }
     if (user.role === 'landlord') {
-      const list = await FirestoreService.getPaymentsForLandlord(user.id);
+      const list = await api.getPaymentsForLandlord(user.id);
       return list.map((payment) => ({ payment, landlordId: user.id }));
     }
     if (user.role === 'manager' && managerLandlordIds.length > 0) {
       const all: { payment: Payment; landlordId: string }[] = [];
       for (const lid of managerLandlordIds) {
-        const list = await FirestoreService.getPaymentsForLandlord(lid);
+        const list = await api.getPaymentsForLandlord(lid);
         list.forEach((payment) => all.push({ payment, landlordId: lid }));
       }
       return all;
@@ -26,7 +27,8 @@ export const PaymentService = {
   },
 
   async markOverdueForLandlord(landlordId: string): Promise<void> {
-    const payments = await FirestoreService.getPaymentsForLandlord(landlordId);
+    const api = getApi();
+    const payments = await api.getPaymentsForLandlord(landlordId);
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     for (const p of payments) {
@@ -37,7 +39,7 @@ export const PaymentService = {
       const grace = new Date(due);
       grace.setDate(grace.getDate() + GRACE_DAYS);
       if (now > grace) {
-        await FirestoreService.updatePayment(landlordId, p.id, { status: 'overdue' });
+        await api.updatePayment(landlordId, p.id, { status: 'overdue' });
       }
     }
   },

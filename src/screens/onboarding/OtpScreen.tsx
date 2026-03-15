@@ -11,7 +11,7 @@ import { RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useTheme } from '../../theme/ThemeProvider';
 import type { OnboardingStackParamList } from '../../navigation/AuthNavigator';
-import { AuthService } from '../../services/AuthService';
+import { getApi } from '../../api/instance';
 
 type OtpRouteProp = RouteProp<OnboardingStackParamList, 'Otp'>;
 type OtpNavProp = StackNavigationProp<OnboardingStackParamList, 'Otp'>;
@@ -37,7 +37,7 @@ export const OtpScreen: React.FC<Props> = ({ navigation, route }) => {
     }
     try {
       setSubmitting(true);
-      const ok = await AuthService.verifyOTP(phone, code);
+      const ok = await getApi().verifyOTP(phone, code);
       if (!ok) {
         Alert.alert('Invalid OTP', 'The code you entered is incorrect or expired.');
         return;
@@ -52,7 +52,7 @@ export const OtpScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const handleResend = async () => {
     try {
-      await AuthService.sendOTP(phone);
+      await getApi().sendOTP(phone);
       Alert.alert('OTP resent', 'We have sent you a new verification code.');
     } catch {
       Alert.alert('Error', 'Failed to resend OTP. Please try again later.');

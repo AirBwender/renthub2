@@ -4,7 +4,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import PhoneInput from 'react-native-phone-input';
 import { useTheme } from '../../theme/ThemeProvider';
 import type { OnboardingStackParamList } from '../../navigation/AuthNavigator';
-import { AuthService } from '../../services/AuthService';
+import { getApi } from '../../api/instance';
 
 type PhoneInputNavProp = StackNavigationProp<OnboardingStackParamList, 'PhoneInput'>;
 
@@ -27,7 +27,7 @@ export const PhoneInputScreen: React.FC<Props> = ({ navigation }) => {
 
     try {
       setLoading(true);
-      await AuthService.sendOTP(formatted);
+      await getApi().sendOTP(formatted);
       navigation.navigate('Otp', { phone: formatted });
     } catch (e) {
       Alert.alert('Error', 'Failed to send OTP. Please try again.');

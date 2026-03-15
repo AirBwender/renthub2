@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import type { Property, Tenant } from '../../types/models';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -37,14 +37,14 @@ export const AddTenantScreen: React.FC<Props> = ({ landlordId, property, onSaved
         fullName: fullName.trim(),
         phone: phone.trim(),
       };
-      await FirestoreService.createTenant(landlordId, tenant);
+      await getApi().createTenant(landlordId, tenant);
 
       const now = new Date();
       const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       const dueDate = new Date(property.dueDate);
       dueDate.setFullYear(now.getFullYear());
       dueDate.setMonth(now.getMonth());
-      await FirestoreService.createPayment(landlordId, {
+      await getApi().createPayment(landlordId, {
         id: uuidv4(),
         tenantId,
         month,

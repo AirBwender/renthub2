@@ -12,9 +12,8 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useCurrentUser } from '../../state/AuthContext';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import { MessagingService } from '../../services/MessagingService';
-import { StorageService } from '../../services/StorageService';
 import { appStyles } from '../../components/AppStyles';
 import type { Message } from '../../types/models';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -41,7 +40,7 @@ export const ChatScreen: React.FC<Props> = ({
   const flatRef = useRef<FlatList>(null);
 
   useEffect(() => {
-    const unsub = FirestoreService.subscribeToThread(landlordId, threadId, setMessages);
+    const unsub = getApi().subscribeToThread(landlordId, threadId, setMessages);
     return unsub;
   }, [landlordId, threadId]);
 

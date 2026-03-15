@@ -14,6 +14,15 @@ const firebaseConfig = {
   appId: 'YOUR_APP_ID',
 };
 
+export const isFirebaseConfigured = (): boolean => {
+  const values = Object.values(firebaseConfig);
+  // Any placeholder indicates Firebase hasn't been set up.
+  if (values.some((v) => typeof v === 'string' && v.startsWith('YOUR_'))) return false;
+  // Minimal sanity: projectId must be present.
+  if (!firebaseConfig.projectId) return false;
+  return true;
+};
+
 let app: FirebaseApp | undefined;
 
 export const getFirebaseApp = () => {

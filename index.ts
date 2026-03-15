@@ -1,5 +1,8 @@
 import { registerRootComponent } from 'expo';
 
+// Required for uuid on React Native (crypto.getRandomValues polyfill)
+import 'react-native-get-random-values';
+
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);

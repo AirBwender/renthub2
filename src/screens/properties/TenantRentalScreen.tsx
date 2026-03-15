@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useCurrentUser } from '../../state/AuthContext';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import { appStyles } from '../../components/AppStyles';
 import type { Property, Tenant } from '../../types/models';
 
@@ -24,8 +24,8 @@ export const TenantRentalScreen: React.FC = () => {
     (async () => {
       try {
         const [propList, t] = await Promise.all([
-          FirestoreService.getPropertiesForLandlord(landlordId),
-          FirestoreService.getTenantById(landlordId, user.tenantId!),
+          getApi().getPropertiesForLandlord(landlordId),
+          getApi().getTenantById(landlordId, user.tenantId!),
         ]);
         if (cancelled) return;
         const prop = propList.find((p) => p.id === user.propertyId) ?? null;

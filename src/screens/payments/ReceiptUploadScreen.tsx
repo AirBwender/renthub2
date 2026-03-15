@@ -3,8 +3,7 @@ import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-na
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../theme/ThemeProvider';
 import { appStyles } from '../../components/AppStyles';
-import { StorageService } from '../../services/StorageService';
-import { FirestoreService } from '../../services/FirestoreService';
+import { getApi } from '../../api/instance';
 import type { Payment } from '../../types/models';
 
 type PaymentItem = { payment: Payment; landlordId: string };
@@ -33,13 +32,13 @@ export const ReceiptUploadScreen: React.FC<Props> = ({ item, onDone }) => {
     const asset = result.assets[0];
     setUploading(true);
     try {
-      const url = await StorageService.uploadReceipt(
+      const url = await getApi().uploadReceipt(
         item.landlordId,
         item.payment.id,
         asset.uri,
         asset.mimeType || 'image/jpeg'
       );
-      await FirestoreService.updatePayment(item.landlordId, item.payment.id, { receiptUrl: url });
+      await getApi().updatePayment(item.landlordId, item.payment.id, { receiptUrl: url });
       Alert.alert('Uploaded', 'Receipt uploaded. Your landlord can confirm the payment.');
       onDone();
     } catch (e: any) {

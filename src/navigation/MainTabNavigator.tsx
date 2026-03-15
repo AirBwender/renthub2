@@ -1,6 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationProp } from '@react-navigation/native';
+import { Text } from 'react-native';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { PropertiesStackNavigator } from './PropertiesStack';
 import { MessagesStackNavigator } from './MessagesStack';
@@ -39,6 +40,7 @@ export const MainTabNavigator: React.FC = () => {
         headerTitleAlign: 'center',
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.mutedText,
+        tabBarShowLabel: false,
         tabBarStyle: {
           backgroundColor: theme.colors.background,
           borderTopColor: theme.colors.border,
@@ -49,13 +51,62 @@ export const MainTabNavigator: React.FC = () => {
         name="Dashboard"
         component={DashboardScreen}
         options={{
-          title: `${roleLabel} Dashboard`,
+          title: `🏡 ${roleLabel} Dashboard`,
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 22, color: focused ? theme.colors.primary : theme.colors.mutedText }}>
+              🏡
+            </Text>
+          ),
         }}
       />
-      <Tab.Screen name="Properties" component={PropertiesStackNavigator} />
-      <Tab.Screen name="Messages" component={MessagesStackNavigator} />
-      <Tab.Screen name="Payments" component={PaymentsStackNavigator} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen
+        name="Properties"
+        component={PropertiesStackNavigator}
+        options={{
+          title: '🏠 Properties',
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 22, color: focused ? theme.colors.primary : theme.colors.mutedText }}>
+              🏠
+            </Text>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Messages"
+        component={MessagesStackNavigator}
+        options={{
+          title: '💬 Messages',
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 22, color: focused ? theme.colors.primary : theme.colors.mutedText }}>
+              💬
+            </Text>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Payments"
+        component={PaymentsStackNavigator}
+        options={{
+          title: '💳 Payments',
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 22, color: focused ? theme.colors.primary : theme.colors.mutedText }}>
+              💳
+            </Text>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          title: '👤 Profile',
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 22, color: focused ? theme.colors.primary : theme.colors.mutedText }}>
+              👤
+            </Text>
+          ),
+        }}
+      />
     </Tab.Navigator>
   );
 };

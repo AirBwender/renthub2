@@ -5,7 +5,7 @@ import { PaymentDetailScreen } from '../screens/payments/PaymentDetailScreen';
 import { MGIMockScreen } from '../screens/payments/MGIMockScreen';
 import { ReceiptUploadScreen } from '../screens/payments/ReceiptUploadScreen';
 import { useCurrentUser } from '../state/AuthContext';
-import { FirestoreService } from '../services/FirestoreService';
+import { getApi } from '../api/instance';
 import type { Payment } from '../types/models';
 
 export type PaymentItem = { payment: Payment; landlordId: string };
@@ -41,7 +41,7 @@ export const PaymentsStackNavigator: React.FC = () => {
             onConfirmPayment={
               user?.role === 'landlord' || user?.role === 'manager'
                 ? async (item) => {
-                    await FirestoreService.updatePayment(item.landlordId, item.payment.id, {
+                    await getApi().updatePayment(item.landlordId, item.payment.id, {
                       status: 'paid',
                       datePaid: new Date(),
                       confirmedBy: user.role,

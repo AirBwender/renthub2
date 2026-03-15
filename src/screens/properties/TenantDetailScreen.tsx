@@ -11,8 +11,7 @@ import {
 import * as DocumentPicker from 'expo-document-picker';
 import { useTheme } from '../../theme/ThemeProvider';
 import { appStyles } from '../../components/AppStyles';
-import { FirestoreService } from '../../services/FirestoreService';
-import { StorageService } from '../../services/StorageService';
+import { getApi } from '../../api/instance';
 import type { Tenant } from '../../types/models';
 
 type Props = {
@@ -34,14 +33,14 @@ export const TenantDetailScreen: React.FC<Props> = ({ tenant, landlordId, onBack
       if (result.canceled) return;
       const file = result.assets[0];
       setUploading(true);
-      const url = await StorageService.uploadAgreement(
+      const url = await getApi().uploadAgreement(
         landlordId,
         tenant.id,
         file.uri,
         file.mimeType || 'application/pdf',
         file.name
       );
-      await FirestoreService.updateTenant(landlordId, tenant.id, { agreementUrl: url });
+      await getApi().updateTenant(landlordId, tenant.id, { agreementUrl: url });
       Alert.alert('Done', 'Agreement uploaded successfully.');
     } catch (e: any) {
       Alert.alert('Upload failed', e?.message || 'Please try again.');

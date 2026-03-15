@@ -26,6 +26,8 @@ export interface Property {
   landlordId: string;
   managerId?: string;
   address: string;
+  /** Optional image URL (remote) or local URI (placeholder/dev) */
+  imageUrl?: string;
   rentAmount: number;
   dueDate: Date;
 }

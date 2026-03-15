@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useCallback, useState, useEffect } from 'react';
-import { FirestoreService } from '../services/FirestoreService';
+import { getApi } from '../api/instance';
 import { useCurrentUser } from './AuthContext';
 
 interface ManagerLandlordContextValue {
@@ -23,15 +23,16 @@ export const ManagerLandlordProvider: React.FC<{ children: React.ReactNode }> = 
       return;
     }
     try {
-      let ids = await FirestoreService.getLandlordIdsForManager(user.id);
+      const api = getApi();
+      let ids = await api.getLandlordIdsForManager(user.id);
       if (ids.length === 0 && user.email) {
-        const invitations = await FirestoreService.getInvitationLinksByManagerEmail(user.email);
+        const invitations = await api.getInvitationLinksByManagerEmail(user.email);
         for (const link of invitations) {
           if (!link.managerId) {
-            await FirestoreService.setManagerIdOnLink(link.id, user.id);
+            await api.setManagerIdOnLink(link.id, user.id);
           }
         }
-        ids = await FirestoreService.getLandlordIdsForManager(user.id);
+        ids = await api.getLandlordIdsForManager(user.id);
       }
       setLandlordIds(ids);
       setSelectedLandlordId((prev) =>

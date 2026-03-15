@@ -45,8 +45,11 @@ export const RoleSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
           routes: [{ name: 'Splash' }],
         });
       }
-    } catch {
-      Alert.alert('Error', 'Unable to complete onboarding. Please try again.');
+    } catch (e: any) {
+      Alert.alert(
+        'Error',
+        e?.message || 'Unable to complete onboarding. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
